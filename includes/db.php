@@ -1,10 +1,10 @@
 <?php
 
-$host     = getenv('DB_HOST')     ?: 'localhost';
-$username = getenv('DB_USER')     ?: 'root';
-$password = getenv('DB_PASS')     ?: '';
-$database = getenv('DB_NAME')     ?: 'users';
-$port     = getenv('DB_PORT')     ?: 3306;
+$host     = 'sql103.infinityfree.com'; // Paste your MySQL Host here
+$username = 'if0_42521811';            // Your Account Username
+$password = 'pogiakomm123';   // Password from Account Details
+$database = 'if0_42521811_users';      // Full Database Name
+$port     = 3306;
 
 $conn = mysqli_connect($host, $username, $password, $database, $port);
 
