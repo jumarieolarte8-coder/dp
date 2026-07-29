@@ -1,5 +1,4 @@
 <?php
-// 1. Session & Auth Guard
 session_start();
 
 require_once __DIR__ . '/includes/db.php';
@@ -11,7 +10,6 @@ if (!isset($_SESSION['user_id'])) {
 
 $currentUserId = (int)$_SESSION['user_id'];
 
-// 2. Fetch Fresh User Account Details (Including Cash Balance & Role)
 $stmtUser = mysqli_prepare($conn, "SELECT id, first_name, last_name, email, role, cash_balance FROM users WHERE id = ?");
 mysqli_stmt_bind_param($stmtUser, "i", $currentUserId);
 mysqli_stmt_execute($stmtUser);
@@ -24,16 +22,13 @@ if (!$user) {
     exit();
 }
 
-// Normalize role & balance
 $userRole    = strtolower($user['role'] ?? 'customer');
 $cashBalance = (float)($user['cash_balance'] ?? 0.00);
 
-// 3. Fetch User's Cart Items and Calculate Totals
 $cartItems      = [];
 $cartTotalCount = 0;
 $cartGrandTotal = 0.00;
 
-// Query using correct column name: p.product_name
 $sqlCart = "SELECT c.id AS cart_id, c.quantity, p.id AS product_id, p.product_name, p.price, p.image 
             FROM cart c 
             JOIN products p ON c.product_id = p.id 
@@ -57,7 +52,6 @@ if ($stmtCart) {
     mysqli_stmt_close($stmtCart);
 }
 
-// FALLBACK: If DB cart is empty, fallback to reading $_SESSION['cart']
 if (empty($cartItems) && !empty($_SESSION['cart']) && is_array($_SESSION['cart'])) {
     $productIds = array_keys($_SESSION['cart']);
     
@@ -92,13 +86,11 @@ if (empty($cartItems) && !empty($_SESSION['cart']) && is_array($_SESSION['cart']
     }
 }
 
-// 4. Render Shared Header
 require_once __DIR__ . '/includes/header.php';
 ?>
 
 <div class="container my-5">
 
-    <!-- Welcome Header & Role Notification -->
 <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center bg-light p-4 rounded shadow-sm mb-4 border gap-3">
     <div>   
         <h2 class="fw-bold mb-1">
@@ -118,10 +110,8 @@ require_once __DIR__ . '/includes/header.php';
     </div>
 </div>
 
-    <!-- Summary Widgets Grid -->
     <div class="row g-4 mb-4">
-        
-        <!-- Cash Balance Widget -->
+
         <div class="col-md-6">
             <div class="card border-0 shadow-sm bg-success text-white h-100">
                 <div class="card-body p-4 d-flex justify-content-between align-items-center">
@@ -136,7 +126,6 @@ require_once __DIR__ . '/includes/header.php';
             </div>
         </div>
 
-        <!-- Cart Overview Widget -->
         <div class="col-md-6">
             <div class="card border-0 shadow-sm bg-primary text-white h-100">
                 <div class="card-body p-4 d-flex justify-content-between align-items-center">
@@ -151,7 +140,6 @@ require_once __DIR__ . '/includes/header.php';
 
     </div>
 
-    <!-- Cart Preview Table -->
     <div class="card shadow-sm border-0">
         <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center border-bottom">
             <h5 class="mb-0 fw-bold">Items in Your Cart</h5>
@@ -218,6 +206,5 @@ require_once __DIR__ . '/includes/header.php';
 </div>
 
 <?php
-// 5. Render Shared Footer
 require_once __DIR__ . '/includes/footer.php';
 ?>

@@ -1,5 +1,4 @@
 <?php
-// 1. Session & Auth Guards
 session_start();
 
 require_once __DIR__ . '/../includes/db.php';
@@ -21,7 +20,6 @@ $price       = '';
 $stock       = '';
 $category    = '';
 
-// 2. Handle Form Submission (INSERT & FILE UPLOAD)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $productName = trim($_POST['product_name'] ?? '');
     $description = trim($_POST['description'] ?? '');
@@ -29,13 +27,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $stock       = trim($_POST['stock'] ?? '');
     $category    = trim($_POST['category'] ?? '');
 
-    // Form Validation
     if (empty($productName)) { $errors[] = "Product name is required."; }
     if (empty($price) || !is_numeric($price) || $price < 0) { $errors[] = "Valid price is required."; }
     if ($stock === '' || !is_numeric($stock) || $stock < 0) { $errors[] = "Valid stock quantity is required."; }
     if (empty($category)) { $errors[] = "Category is required."; }
 
-    // File Upload Handling
     $imageName = '';
     if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
         $fileTmpPath   = $_FILES['image']['tmp_name'];
@@ -45,11 +41,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $allowedExtensions = ['jpg', 'jpeg', 'png', 'webp'];
 
         if (in_array($fileExtension, $allowedExtensions)) {
-            // Generate unique filename to prevent overwrites
             $imageName = time() . '_' . uniqid() . '.' . $fileExtension;
             $uploadDir = __DIR__ . '/../images/';
 
-            // Ensure destination directory exists
             if (!is_dir($uploadDir)) {
                 mkdir($uploadDir, 0755, true);
             }
@@ -66,7 +60,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = "Product image is required.";
     }
 
-    // Insert into Database
     if (empty($errors)) {
         $stmt = mysqli_prepare($conn, "INSERT INTO products (product_name, description, price, stock, image, category) VALUES (?, ?, ?, ?, ?, ?)");
         mysqli_stmt_bind_param($stmt, "ssdiss", $productName, $description, $price, $stock, $imageName, $category);
@@ -82,7 +75,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// 3. Render Shared Header
 require_once __DIR__ . '/../includes/header.php';
 ?>
 
@@ -96,7 +88,6 @@ require_once __DIR__ . '/../includes/header.php';
                 </div>
                 <div class="card-body p-4">
 
-                    <!-- Error Alerts -->
                     <?php if (!empty($errors)): ?>
                         <div class="alert alert-danger">
                             <ul class="mb-0">
@@ -160,6 +151,5 @@ require_once __DIR__ . '/../includes/header.php';
 </div>
 
 <?php
-// 4. Render Shared Footer
 require_once __DIR__ . '/../includes/footer.php';
 ?>

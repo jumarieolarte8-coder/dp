@@ -1,5 +1,4 @@
 <?php
-// 1. Session & Auth Guards
 session_start();
 
 require_once __DIR__ . '/../includes/db.php';
@@ -14,7 +13,6 @@ if ($_SESSION['role'] !== 'admin') {
     exit();
 }
 
-// 2. Validate Product ID Parameter
 $productId = isset($_GET['id']) ? (int)$_GET['id'] : 0;
 
 if ($productId <= 0) {
@@ -24,7 +22,6 @@ if ($productId <= 0) {
 
 $errors = [];
 
-// 3. Fetch Existing Product Details
 $stmt = mysqli_prepare($conn, "SELECT * FROM products WHERE id = ?");
 mysqli_stmt_bind_param($stmt, "i", $productId);
 mysqli_stmt_execute($stmt);
@@ -37,7 +34,6 @@ if (!$product) {
     exit();
 }
 
-// 4. Handle Form Submission (UPDATE)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $productName = trim($_POST['product_name'] ?? '');
     $description = trim($_POST['description'] ?? '');
@@ -45,7 +41,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $stock       = trim($_POST['stock'] ?? '');
     $category    = trim($_POST['category'] ?? '');
 
-    // Form Validation
     if (empty($productName)) { $errors[] = "Product name is required."; }
     if (empty($price) || !is_numeric($price) || $price < 0) { $errors[] = "Valid price is required."; }
     if ($stock === '' || !is_numeric($stock) || $stock < 0) { $errors[] = "Valid stock quantity is required."; }
@@ -53,7 +48,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $imageName = $product['image']; // Default to current image
 
-    // Handle Optional Image Upload
     if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
         $fileTmpPath   = $_FILES['image']['tmp_name'];
         $originalName  = $_FILES['image']['name'];
@@ -88,7 +82,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    // Update Database Record
     if (empty($errors)) {
         $updateStmt = mysqli_prepare($conn, "UPDATE products SET product_name = ?, description = ?, price = ?, stock = ?, image = ?, category = ? WHERE id = ?");
         mysqli_stmt_bind_param($updateStmt, "ssdissi", $productName, $description, $price, $stock, $imageName, $category, $productId);
@@ -104,7 +97,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// 5. Render Shared Header
 require_once __DIR__ . '/../includes/header.php';
 ?>
 
@@ -118,7 +110,6 @@ require_once __DIR__ . '/../includes/header.php';
                 </div>
                 <div class="card-body p-4">
 
-                    <!-- Error Alerts -->
                     <?php if (!empty($errors)): ?>
                         <div class="alert alert-danger">
                             <ul class="mb-0">
@@ -162,7 +153,6 @@ require_once __DIR__ . '/../includes/header.php';
                             <textarea class="form-control" id="description" name="description" rows="3"><?= htmlspecialchars($_POST['description'] ?? $product['description']) ?></textarea>
                         </div>
 
-                        <!-- Image Preview & Input -->
                         <div class="mb-4">
                             <label for="image" class="form-label">
                                 Product Image <small class="text-muted">(Leave blank to keep current image)</small>
@@ -195,6 +185,5 @@ require_once __DIR__ . '/../includes/header.php';
 </div>
 
 <?php
-// 6. Render Shared Footer
 require_once __DIR__ . '/../includes/footer.php';
 ?>

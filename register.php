@@ -60,7 +60,6 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
         }
     }
 
-    // Insert new user
     if (empty($errors)) {
 
         $hashed_password = password_hash($password, PASSWORD_DEFAULT);
@@ -85,7 +84,6 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
 
             header("Location: login.php");
             exit();
-
         } else {
 
             $errors[] = "Registration failed.";

@@ -123,13 +123,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Checkout - Pay with Account Cash</title>
+    <title>Checkout and Pay with Account Cash</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="bg-light d-flex flex-column min-vh-100">
 
-    <!-- HEADER / NAVBAR -->
     <?php if (file_exists('includes/header.php')): ?>
         <?php include 'includes/header.php'; ?>
     <?php else: ?>
@@ -151,7 +150,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <h1 class="h3 mb-4 fw-bold text-dark">Account Cash Checkout</h1>
 
-        <!-- Error Alert -->
         <?php if (!empty($errors)): ?>
             <div class="alert alert-danger alert-dismissible fade show" role="alert">
                 <?php foreach ($errors as $err): ?>
@@ -162,7 +160,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php endif; ?>
 
         <?php if ($order_completed): ?>
-            <!-- Receipt View -->
             <div class="card shadow-sm border-0 max-w-md mx-auto" style="max-width: 500px;">
                 <div class="card-body p-4 text-center">
                     <div class="mb-3 text-success">
@@ -190,7 +187,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
 
         <?php else: ?>
-            <!-- Payment Confirmation View -->
             <div class="row g-4">
                 <div class="col-lg-7">
                     <div class="card shadow-sm border-0">
@@ -235,7 +231,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     </div>
                 </div>
 
-                <!-- Order Summary Side Panel -->
                 <div class="col-lg-5">
                     <div class="card shadow-sm border-0">
                         <div class="card-body p-4">
@@ -266,7 +261,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php endif; ?>
     </main>
 
-    <!-- FOOTER -->
     <?php if (file_exists('includes/footer.php')): ?>
         <?php include 'includes/footer.php'; ?>
     <?php else: ?>

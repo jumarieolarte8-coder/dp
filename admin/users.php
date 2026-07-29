@@ -13,8 +13,6 @@ if (($_SESSION['role'] ?? '') !== 'admin') {
     header("Location: ../index.php");
     exit();
 }
-
-// 2. Fetch Users
 $sql = "SELECT * FROM users ORDER BY id ASC";
 $result = mysqli_query($conn, $sql);
 

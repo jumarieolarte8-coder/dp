@@ -1,5 +1,4 @@
 <?php
-// 1. Session & Auth Guards
 session_start();
 
 require_once __DIR__ . '/../includes/db.php';
@@ -14,18 +13,15 @@ if ($_SESSION['role'] !== 'admin') {
     exit();
 }
 
-// 2. Data Fetching
 $userQuery = mysqli_query($conn, "SELECT COUNT(*) AS total FROM users");
 $userCount = mysqli_fetch_assoc($userQuery)['total'];
 
 $productQuery = mysqli_query($conn, "SELECT COUNT(*) AS total FROM products");
 $productCount = mysqli_fetch_assoc($productQuery)['total'];
 
-// 3. Render Shared Header (Contains <html>, <head>, and opening <body> tags)
 require_once __DIR__ . '/../includes/header.php';
 ?>
 
-<!-- Main Content Area -->
 <div class="container my-5">
 
     <div class="d-flex justify-content-between align-items-center mb-4">
@@ -68,6 +64,5 @@ require_once __DIR__ . '/../includes/header.php';
 </div>
 
 <?php
-// 4. Render Shared Footer (Contains scripts, closing </body>, and </html>)
 require_once __DIR__ . '/../includes/footer.php';
 ?>

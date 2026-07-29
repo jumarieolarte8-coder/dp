@@ -1,5 +1,4 @@
 <?php
-// 1. Session & Auth Guards
 session_start();
 
 require_once __DIR__ . "/../includes/db.php";
@@ -14,17 +13,14 @@ if ($_SESSION['role'] !== 'admin') {
     exit();
 }
 
-// 2. Fetch All Products
 $sql = "SELECT * FROM products ORDER BY id DESC";
 $result = mysqli_query($conn, $sql);
 
-// 3. Render Shared Header
 require_once __DIR__ . '/../includes/header.php';
 ?>
 
 <div class="container my-5">
 
-    <!-- Flash Notification Alerts -->
     <?php if (isset($_GET['msg'])): ?>
         <?php if ($_GET['msg'] === 'added'): ?>
             <div class="alert alert-success alert-dismissible fade show" role="alert">
@@ -134,6 +130,5 @@ require_once __DIR__ . '/../includes/header.php';
 </div>
 
 <?php
-// 4. Render Shared Footer
 require_once __DIR__ . '/../includes/footer.php';
 ?>

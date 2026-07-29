@@ -11,7 +11,6 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
     $email = trim($_POST['email']);
     $password = $_POST['password'];
 
-    // Check if email exists
     $sql = "SELECT * FROM users WHERE email = ?";
     $stmt = mysqli_prepare($conn, $sql);
 
@@ -36,7 +35,6 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
             $_SESSION['email'] = $user['email'];
             $_SESSION['role'] = $user['role'];
 
-            // Redirect based on role
             if ($user['role'] == 'admin') {
                 header("Location: admin/dashboard.php");
             } else {

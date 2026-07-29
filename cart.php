@@ -1,13 +1,10 @@
 <?php
 session_start();
 
-// 1. Include DB connection
 require_once 'includes/db.php'; // Defines $conn
 
-// Determine if user is logged in
 $user_id = $_SESSION['user_id'] ?? null;
 
-// Initialize session cart array as fallback
 if (!isset($_SESSION['cart']) || !is_array($_SESSION['cart'])) {
     $_SESSION['cart'] = [];
 }
@@ -15,7 +12,6 @@ if (!isset($_SESSION['cart']) || !is_array($_SESSION['cart'])) {
 $errors = [];
 $success_msg = '';
 
-// 2. Handle Cart Actions (POST ONLY)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
     $product_id = filter_input(INPUT_POST, 'product_id', FILTER_VALIDATE_INT);
@@ -35,7 +31,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($product) {
             if ($user_id) {
-                // Check existing QTY in DB
                 $stmt = mysqli_prepare($conn, "SELECT quantity FROM cart WHERE user_id = ? AND product_id = ?");
                 mysqli_stmt_bind_param($stmt, "ii", $user_id, $product_id);
                 mysqli_stmt_execute($stmt);
@@ -71,7 +66,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    // --- UPDATE QUANTITY ---
     if ($action === 'update' && $product_id) {
         $quantity = filter_input(INPUT_POST, 'quantity', FILTER_VALIDATE_INT);
 
@@ -88,7 +82,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             $_SESSION['flash_success'] = "Item removed from cart.";
         } else {
-            // Verify stock limit
             $stmt = mysqli_prepare($conn, "SELECT stock FROM products WHERE id = ?");
             mysqli_stmt_bind_param($stmt, "i", $product_id);
             mysqli_stmt_execute($stmt);
@@ -114,7 +107,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
-    // --- REMOVE ITEM ---
     if ($action === 'remove' && $product_id) {
         if ($user_id) {
             $stmt = mysqli_prepare($conn, "DELETE FROM cart WHERE user_id = ? AND product_id = ?");
@@ -127,7 +119,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $_SESSION['flash_success'] = "Item removed.";
     }
 
-    // --- CLEAR CART ---
     if ($action === 'clear') {
         if ($user_id) {
             $stmt = mysqli_prepare($conn, "DELETE FROM cart WHERE user_id = ?");
@@ -144,7 +135,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     exit;
 }
 
-// Flash Messages
 if (isset($_SESSION['flash_error'])) {
     $errors[] = $_SESSION['flash_error'];
     unset($_SESSION['flash_error']);
@@ -159,7 +149,6 @@ $cart_items = [];
 $subtotal = 0.00;
 
 if ($user_id) {
-    // DB Query for Logged-In User
     $sql = "SELECT p.id, p.product_name AS name, p.price, p.image, p.stock, c.quantity AS qty 
             FROM cart c 
             JOIN products p ON c.product_id = p.id 
@@ -188,7 +177,6 @@ if ($user_id) {
     }
     mysqli_stmt_close($stmt);
 } else {
-    // Session Query for Guests
     if (!empty($_SESSION['cart'])) {
         $product_ids = array_keys($_SESSION['cart']);
         $placeholders = implode(',', array_fill(0, count($product_ids), '?'));

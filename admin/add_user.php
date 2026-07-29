@@ -1,5 +1,4 @@
 <?php
-// 1. Session & Auth Guards
 session_start();
 
 require_once __DIR__ . '/../includes/db.php';
@@ -18,10 +17,10 @@ $errors      = [];
 $firstName   = '';
 $lastName    = '';
 $email       = '';
-$role        = 'customer'; // Defaulting to customer per your system layout
+$role        = 'customer'; 
 $cashBalance = 0.00;
 
-// 2. Handle Form Submission (INSERT)
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $firstName   = trim($_POST['first_name'] ?? '');
     $lastName    = trim($_POST['last_name'] ?? '');
@@ -30,21 +29,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $role        = trim($_POST['role'] ?? 'customer');
     $cashInput   = filter_input(INPUT_POST, 'cash_balance', FILTER_VALIDATE_FLOAT);
 
-    // Validate Cash Balance Input
+    
     if ($cashInput !== false && $cashInput >= 0) {
         $cashBalance = $cashInput;
     } else {
         $errors[] = "Please provide a valid initial cash balance.";
     }
 
-    // Basic Validation
+
     if (empty($firstName)) { $errors[] = "First name is required."; }
     if (empty($lastName))  { $errors[] = "Last name is required."; }
     if (empty($email))     { $errors[] = "Email address is required."; }
     if (empty($password))  { $errors[] = "Password is required."; }
 
     if (empty($errors)) {
-        // Check if email already exists
+     
         $checkStmt = mysqli_prepare($conn, "SELECT id FROM users WHERE email = ?");
         mysqli_stmt_bind_param($checkStmt, "s", $email);
         mysqli_stmt_execute($checkStmt);
@@ -56,10 +55,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             mysqli_stmt_close($checkStmt);
 
-            // Hash password securely
+            
             $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
 
-            // Insert new user including cash_balance
+         
             $insertStmt = mysqli_prepare($conn, "INSERT INTO users (first_name, last_name, email, password, role, cash_balance) VALUES (?, ?, ?, ?, ?, ?)");
             mysqli_stmt_bind_param($insertStmt, "sssssd", $firstName, $lastName, $email, $hashedPassword, $role, $cashBalance);
 
@@ -75,7 +74,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// 3. Render Shared Header
 require_once __DIR__ . '/../includes/header.php';
 ?>
 
@@ -89,7 +87,7 @@ require_once __DIR__ . '/../includes/header.php';
                 </div>
                 <div class="card-body p-4">
 
-                    <!-- Error Messages -->
+
                     <?php if (!empty($errors)): ?>
                         <div class="alert alert-danger">
                             <ul class="mb-0 ps-3">
@@ -157,6 +155,5 @@ require_once __DIR__ . '/../includes/header.php';
 </div>
 
 <?php
-// 4. Render Shared Footer
 require_once __DIR__ . '/../includes/footer.php';
 ?>

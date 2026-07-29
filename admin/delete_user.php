@@ -1,5 +1,4 @@
 <?php
-// 1. Session & Auth Guards
 session_start();
 
 require_once __DIR__ . '/../includes/db.php';
@@ -16,7 +15,6 @@ if (($_SESSION['role'] ?? '') !== 'admin') {
 
 $currentAdminId = (int)$_SESSION['user_id'];
 
-// 2. Validate Target User ID
 $targetId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT) ?? filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
 
 if (!$targetId) {
@@ -24,7 +22,6 @@ if (!$targetId) {
     exit();
 }
 
-// 3. Prevent Self-Deletion
 if ($targetId === $currentAdminId) {
     header("Location: users.php?error=self_delete");
     exit();
@@ -32,7 +29,6 @@ if ($targetId === $currentAdminId) {
 
 $error = '';
 
-// 4. Handle Deletion Confirmation POST
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['confirm_delete'])) {
     $stmtDel = mysqli_prepare($conn, "DELETE FROM users WHERE id = ?");
 
@@ -51,7 +47,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['confirm_delete'])) {
     }
 }
 
-// 5. Fetch Target User Information for Display
 $stmtFetch = mysqli_prepare($conn, "SELECT id, first_name, last_name, email, role, cash_balance FROM users WHERE id = ?");
 mysqli_stmt_bind_param($stmtFetch, "i", $targetId);
 mysqli_stmt_execute($stmtFetch);
@@ -63,7 +58,6 @@ if (!$userToDelete) {
     exit();
 }
 
-// 6. Render Shared Header
 require_once __DIR__ . '/../includes/header.php';
 ?>
 
@@ -86,7 +80,6 @@ require_once __DIR__ . '/../includes/header.php';
                         <div class="alert alert-danger py-2 small mb-3"><?= htmlspecialchars($error) ?></div>
                     <?php endif; ?>
 
-                    <!-- Target Details Box -->
                     <div class="bg-light p-3 rounded text-start mb-4 border">
                         <div class="d-flex justify-content-between mb-1">
                             <span class="text-muted small">User ID:</span>
@@ -112,7 +105,6 @@ require_once __DIR__ . '/../includes/header.php';
                         </div>
                     </div>
 
-                    <!-- Action Buttons -->
                     <form action="delete_user.php?id=<?= $userToDelete['id'] ?>" method="POST" class="d-flex gap-2">
                         <input type="hidden" name="id" value="<?= $userToDelete['id'] ?>">
                         <a href="users.php" class="btn btn-outline-secondary w-50 py-2">Cancel</a>
@@ -126,6 +118,5 @@ require_once __DIR__ . '/../includes/header.php';
 </div>
 
 <?php
-// 7. Render Shared Footer
 require_once __DIR__ . '/../includes/footer.php';
 ?>
