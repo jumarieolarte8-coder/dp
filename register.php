@@ -44,6 +44,7 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
         $errors[] = "Passwords do not match.";
     }
 
+    // Check if email already exists
     if (empty($errors)) {
 
         $sql = "SELECT id FROM users WHERE email = ?";
@@ -59,29 +60,32 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
         }
     }
 
-
+    // Insert new user
     if (empty($errors)) {
 
         $hashed_password = password_hash($password, PASSWORD_DEFAULT);
+        $role = "customer";
 
-        $sql = "INSERT INTO users (first_name, last_name, email, password)
-                VALUES (?, ?, ?, ?)";
+        $sql = "INSERT INTO users (first_name, last_name, email, password, role)
+                VALUES (?, ?, ?, ?, ?)";
 
         $stmt = mysqli_prepare($conn, $sql);
 
         mysqli_stmt_bind_param(
             $stmt,
-            "ssss",
+            "sssss",
             $first_name,
             $last_name,
             $email,
-            $hashed_password
+            $hashed_password,
+            $role
         );
 
         if (mysqli_stmt_execute($stmt)) {
 
             header("Location: login.php");
             exit();
+
         } else {
 
             $errors[] = "Registration failed.";
@@ -94,11 +98,13 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
     <div class="row justify-content-center">
         <div class="col-md-6">
             <div class="card shadow">
+
                 <div class="card-header text-center">
                     <h3>Create an Account</h3>
                 </div>
 
                 <div class="card-body">
+
                     <?php if (!empty($errors)): ?>
                         <div class="alert alert-danger">
                             <ul class="mb-0">
@@ -143,15 +149,13 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
                     </form>
 
                     <div class="mt-3 text-center">
-                        <p>Meron ka nang account??? <a href="login.php">Login here</a></p>
+                        <p>Meron ka nang account? <a href="login.php">Login here</a></p>
                     </div>
 
                 </div>
 
             </div>
-
         </div>
-
     </div>
 </div>
 
