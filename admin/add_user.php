@@ -17,7 +17,7 @@ $errors      = [];
 $firstName   = '';
 $lastName    = '';
 $email       = '';
-$role        = 'customer'; 
+$role        = 'customer';
 $cashBalance = 0.00;
 
 
@@ -29,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $role        = trim($_POST['role'] ?? 'customer');
     $cashInput   = filter_input(INPUT_POST, 'cash_balance', FILTER_VALIDATE_FLOAT);
 
-    
+
     if ($cashInput !== false && $cashInput >= 0) {
         $cashBalance = $cashInput;
     } else {
@@ -37,13 +37,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 
 
-    if (empty($firstName)) { $errors[] = "First name is required."; }
-    if (empty($lastName))  { $errors[] = "Last name is required."; }
-    if (empty($email))     { $errors[] = "Email address is required."; }
-    if (empty($password))  { $errors[] = "Password is required."; }
+    if (empty($firstName)) {
+        $errors[] = "First name is required.";
+    }
+    if (empty($lastName)) {
+        $errors[] = "Last name is required.";
+    }
+    if (empty($email)) {
+        $errors[] = "Email address is required.";
+    }
+    if (empty($password)) {
+        $errors[] = "Password is required.";
+    }
 
     if (empty($errors)) {
-     
+
         $checkStmt = mysqli_prepare($conn, "SELECT id FROM users WHERE email = ?");
         mysqli_stmt_bind_param($checkStmt, "s", $email);
         mysqli_stmt_execute($checkStmt);
@@ -55,10 +63,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             mysqli_stmt_close($checkStmt);
 
-            
+
             $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
 
-         
+
             $insertStmt = mysqli_prepare($conn, "INSERT INTO users (first_name, last_name, email, password, role, cash_balance) VALUES (?, ?, ?, ?, ?, ?)");
             mysqli_stmt_bind_param($insertStmt, "sssssd", $firstName, $lastName, $email, $hashedPassword, $role, $cashBalance);
 
@@ -102,20 +110,20 @@ require_once __DIR__ . '/../includes/header.php';
                         <div class="row">
                             <div class="col-md-6 mb-3">
                                 <label for="first_name" class="form-label fw-semibold">First Name</label>
-                                <input type="text" class="form-control" id="first_name" name="first_name" 
-                                       value="<?= htmlspecialchars($firstName) ?>" required>
+                                <input type="text" class="form-control" id="first_name" name="first_name"
+                                    value="<?= htmlspecialchars($firstName) ?>" required>
                             </div>
                             <div class="col-md-6 mb-3">
                                 <label for="last_name" class="form-label fw-semibold">Last Name</label>
-                                <input type="text" class="form-control" id="last_name" name="last_name" 
-                                       value="<?= htmlspecialchars($lastName) ?>" required>
+                                <input type="text" class="form-control" id="last_name" name="last_name"
+                                    value="<?= htmlspecialchars($lastName) ?>" required>
                             </div>
                         </div>
 
                         <div class="mb-3">
                             <label for="email" class="form-label fw-semibold">Email Address</label>
-                            <input type="email" class="form-control" id="email" name="email" 
-                                   value="<?= htmlspecialchars($email) ?>" required>
+                            <input type="email" class="form-control" id="email" name="email"
+                                value="<?= htmlspecialchars($email) ?>" required>
                         </div>
 
                         <div class="mb-3">
@@ -136,8 +144,8 @@ require_once __DIR__ . '/../includes/header.php';
                                 <label for="cash_balance" class="form-label fw-semibold">Initial Cash Deposit (₱)</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-light fw-bold text-success">₱</span>
-                                    <input type="number" step="0.01" min="0" class="form-control" id="cash_balance" name="cash_balance" 
-                                           value="<?= htmlspecialchars(number_format((float)$cashBalance, 2, '.', '')) ?>" required>
+                                    <input type="number" step="0.01" min="0" class="form-control" id="cash_balance" name="cash_balance"
+                                        value="<?= htmlspecialchars(number_format((float)$cashBalance, 2, '.', '')) ?>" required>
                                 </div>
                             </div>
                         </div>
