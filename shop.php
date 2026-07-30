@@ -91,24 +91,24 @@ require_once __DIR__ . '/includes/header.php';
     <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-4">
         <?php if (mysqli_num_rows($result) > 0): ?>
             <?php while ($product = mysqli_fetch_assoc($result)): ?>
-                <?php 
-                    $imagePath = (!empty($product['image']) && file_exists(__DIR__ . '/images/' . $product['image'])) 
-                        ? 'images/' . $product['image'] 
-                        : '';
+                <?php
+                $imagePath = (!empty($product['image']) && file_exists(__DIR__ . '/images/' . $product['image']))
+                    ? 'images/' . $product['image']
+                    : '';
                 ?>
                 <div class="col">
                     <!-- Clickable Product Card -->
-                    <div class="card h-100 shadow-sm border-0 position-relative product-card" 
-                         style="cursor: pointer; transition: transform 0.2s ease, shadow 0.2s ease;"
-                         data-bs-toggle="modal" 
-                         data-bs-target="#productDetailModal"
-                         data-id="<?= $product['id'] ?>"
-                         data-name="<?= htmlspecialchars($product['product_name']) ?>"
-                         data-category="<?= htmlspecialchars($product['category'] ?? 'General') ?>"
-                         data-price="<?= number_format($product['price'], 2) ?>"
-                         data-description="<?= htmlspecialchars($product['description'] ?? 'No description available for this product.') ?>"
-                         data-image="<?= htmlspecialchars($imagePath) ?>"
-                         data-stock="<?= (int)$product['stock'] ?>">
+                    <div class="card h-100 shadow-sm border-0 position-relative product-card"
+                        style="cursor: pointer; transition: transform 0.2s ease, shadow 0.2s ease;"
+                        data-bs-toggle="modal"
+                        data-bs-target="#productDetailModal"
+                        data-id="<?= $product['id'] ?>"
+                        data-name="<?= htmlspecialchars($product['product_name']) ?>"
+                        data-category="<?= htmlspecialchars($product['category'] ?? 'General') ?>"
+                        data-price="<?= number_format($product['price'], 2) ?>"
+                        data-description="<?= htmlspecialchars($product['description'] ?? 'No description available for this product.') ?>"
+                        data-image="<?= htmlspecialchars($imagePath) ?>"
+                        data-stock="<?= (int)$product['stock'] ?>">
 
                         <span class="position-absolute top-0 end-0 bg-info text-dark badge m-2 shadow-sm">
                             <?= htmlspecialchars($product['category'] ?? 'General') ?>
@@ -184,7 +184,7 @@ require_once __DIR__ . '/includes/header.php';
                     <div class="col-md-6">
                         <h3 id="modalProductName" class="fw-bold mb-2"></h3>
                         <h4 id="modalProductPrice" class="text-success fw-bold mb-3"></h4>
-                        
+
                         <div class="mb-3">
                             <span id="modalProductStock" class="badge"></span>
                         </div>
@@ -195,7 +195,7 @@ require_once __DIR__ . '/includes/header.php';
                         <form action="cart.php" method="POST" id="modalAddToCartForm">
                             <input type="hidden" name="product_id" id="modalProductId" value="">
                             <input type="hidden" name="action" value="add">
-                            
+
                             <div class="d-flex align-items-center gap-2 mb-3">
                                 <label for="modalQuantity" class="fw-bold small text-muted">Qty:</label>
                                 <input type="number" name="quantity" id="modalQuantity" class="form-control w-25" value="1" min="1" max="1">
@@ -213,53 +213,53 @@ require_once __DIR__ . '/includes/header.php';
 </div>
 
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-    const productModal = document.getElementById('productDetailModal');
+    document.addEventListener('DOMContentLoaded', function() {
+        const productModal = document.getElementById('productDetailModal');
 
-    productModal.addEventListener('show.bs.modal', function (event) {
-        const card = event.relatedTarget;
+        productModal.addEventListener('show.bs.modal', function(event) {
+            const card = event.relatedTarget;
 
-        const id = card.getAttribute('data-id');
-        const name = card.getAttribute('data-name');
-        const category = card.getAttribute('data-category');
-        const price = card.getAttribute('data-price');
-        const description = card.getAttribute('data-description');
-        const image = card.getAttribute('data-image');
-        const stock = parseInt(card.getAttribute('data-stock'), 10);
+            const id = card.getAttribute('data-id');
+            const name = card.getAttribute('data-name');
+            const category = card.getAttribute('data-category');
+            const price = card.getAttribute('data-price');
+            const description = card.getAttribute('data-description');
+            const image = card.getAttribute('data-image');
+            const stock = parseInt(card.getAttribute('data-stock'), 10);
 
-        document.getElementById('modalProductId').value = id;
-        document.getElementById('modalProductName').textContent = name;
-        document.getElementById('modalProductCategory').textContent = category;
-        document.getElementById('modalProductPrice').textContent = '₱' + price;
-        document.getElementById('modalProductDescription').textContent = description;
+            document.getElementById('modalProductId').value = id;
+            document.getElementById('modalProductName').textContent = name;
+            document.getElementById('modalProductCategory').textContent = category;
+            document.getElementById('modalProductPrice').textContent = '₱' + price;
+            document.getElementById('modalProductDescription').textContent = description;
 
-        const imgElement = document.getElementById('modalProductImage');
-        if (image) {
-            imgElement.src = image;
-            imgElement.style.display = 'block';
-        } else {
-            imgElement.src = 'https://via.placeholder.com/300?text=No+Image';
-        }
+            const imgElement = document.getElementById('modalProductImage');
+            if (image) {
+                imgElement.src = image;
+                imgElement.style.display = 'block';
+            } else {
+                imgElement.src = 'https://via.placeholder.com/300?text=No+Image';
+            }
 
-        const stockBadge = document.getElementById('modalProductStock');
-        const qtyInput = document.getElementById('modalQuantity');
-        const submitBtn = document.getElementById('modalAddToCartBtn');
+            const stockBadge = document.getElementById('modalProductStock');
+            const qtyInput = document.getElementById('modalQuantity');
+            const submitBtn = document.getElementById('modalAddToCartBtn');
 
-        if (stock > 0) {
-            stockBadge.className = 'badge bg-success-subtle text-success border border-success';
-            stockBadge.textContent = stock + ' in stock';
-            qtyInput.max = stock;
-            qtyInput.disabled = false;
-            submitBtn.disabled = false;
-        } else {
-            stockBadge.className = 'badge bg-danger-subtle text-danger border border-danger';
-            stockBadge.textContent = 'Out of stock';
-            qtyInput.max = 0;
-            qtyInput.disabled = true;
-            submitBtn.disabled = true;
-        }
+            if (stock > 0) {
+                stockBadge.className = 'badge bg-success-subtle text-success border border-success';
+                stockBadge.textContent = stock + ' in stock';
+                qtyInput.max = stock;
+                qtyInput.disabled = false;
+                submitBtn.disabled = false;
+            } else {
+                stockBadge.className = 'badge bg-danger-subtle text-danger border border-danger';
+                stockBadge.textContent = 'Out of stock';
+                qtyInput.max = 0;
+                qtyInput.disabled = true;
+                submitBtn.disabled = true;
+            }
+        });
     });
-});
 </script>
 
 <?php
