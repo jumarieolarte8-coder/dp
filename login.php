@@ -22,7 +22,6 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
     if (mysqli_num_rows($result) == 0) {
 
         $errors[] = "Email does not exist.";
-
     } else {
 
         $user = mysqli_fetch_assoc($result);
@@ -42,11 +41,9 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
             }
 
             exit();
-
         } else {
 
             $errors[] = "Incorrect password.";
-
         }
     }
 }

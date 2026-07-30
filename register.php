@@ -44,7 +44,6 @@ if ($_SERVER['REQUEST_METHOD'] == "POST") {
         $errors[] = "Passwords do not match.";
     }
 
-    // Check if email already exists
     if (empty($errors)) {
 
         $sql = "SELECT id FROM users WHERE email = ?";

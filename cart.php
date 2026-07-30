@@ -1,7 +1,7 @@
 <?php
 session_start();
 
-require_once 'includes/db.php'; // Defines $conn
+require_once 'includes/db.php';
 
 $user_id = $_SESSION['user_id'] ?? null;
 
@@ -16,12 +16,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = $_POST['action'] ?? '';
     $product_id = filter_input(INPUT_POST, 'product_id', FILTER_VALIDATE_INT);
 
-    // --- ADD ITEM ---
     if ($action === 'add' && $product_id) {
         $quantity = filter_input(INPUT_POST, 'quantity', FILTER_VALIDATE_INT) ?? 1;
         if ($quantity < 1) $quantity = 1;
 
-        // Fetch stock
         $stmt = mysqli_prepare($conn, "SELECT stock FROM products WHERE id = ?");
         mysqli_stmt_bind_param($stmt, "i", $product_id);
         mysqli_stmt_execute($stmt);
@@ -51,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $_SESSION['flash_success'] = "Item added to cart.";
                 }
             } else {
-                // Guest Session
+                
                 $current_qty = $_SESSION['cart'][$product_id] ?? 0;
                 $new_qty = $current_qty + $quantity;
                 if ($new_qty > $product['stock']) {
@@ -144,7 +142,6 @@ if (isset($_SESSION['flash_success'])) {
     unset($_SESSION['flash_success']);
 }
 
-// 3. Fetch Cart Items
 $cart_items = [];
 $subtotal = 0.00;
 
@@ -161,7 +158,7 @@ if ($user_id) {
     while ($row = mysqli_fetch_assoc($res)) {
         if ($row['qty'] > $row['stock']) {
             $row['qty'] = $row['stock'];
-            // Auto-cap stock in DB
+
             $u_stmt = mysqli_prepare($conn, "UPDATE cart SET quantity = ? WHERE user_id = ? AND product_id = ?");
             mysqli_stmt_bind_param($u_stmt, "iii", $row['qty'], $user_id, $row['id']);
             mysqli_stmt_execute($u_stmt);

@@ -54,14 +54,14 @@ if ($stmtCart) {
 
 if (empty($cartItems) && !empty($_SESSION['cart']) && is_array($_SESSION['cart'])) {
     $productIds = array_keys($_SESSION['cart']);
-    
+
     if (!empty($productIds)) {
         $placeholders = implode(',', array_fill(0, count($productIds), '?'));
         $types = str_repeat('i', count($productIds));
 
         $sqlSession = "SELECT id AS product_id, product_name, price, image FROM products WHERE id IN ($placeholders)";
         $stmtSession = mysqli_prepare($conn, $sqlSession);
-        
+
         if ($stmtSession) {
             mysqli_stmt_bind_param($stmtSession, $types, ...$productIds);
             mysqli_stmt_execute($stmtSession);
@@ -75,7 +75,7 @@ if (empty($cartItems) && !empty($_SESSION['cart']) && is_array($_SESSION['cart']
                     $subtotal = $qty * (float)$prod['price'];
                     $prod['quantity'] = $qty;
                     $prod['subtotal'] = $subtotal;
-                    
+
                     $cartItems[] = $prod;
                     $cartTotalCount += $qty;
                     $cartGrandTotal += $subtotal;
@@ -91,24 +91,24 @@ require_once __DIR__ . '/includes/header.php';
 
 <div class="container my-5">
 
-<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center bg-light p-4 rounded shadow-sm mb-4 border gap-3">
-    <div>   
-        <h2 class="fw-bold mb-1">
-            Welcome back, <?= htmlspecialchars($user['first_name'] . ' ' . $user['last_name']) ?>!
-        </h2>
-        <p class="text-muted mb-0">Here is an overview of your account wallet and active shopping cart.</p>
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center bg-light p-4 rounded shadow-sm mb-4 border gap-3">
+        <div>
+            <h2 class="fw-bold mb-1">
+                Welcome back, <?= htmlspecialchars($user['first_name'] . ' ' . $user['last_name']) ?>!
+            </h2>
+            <p class="text-muted mb-0">Here is an overview of your account wallet and active shopping cart.</p>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-wrap flex-shrink-0">
+            <span class="badge <?= ($userRole === 'admin') ? 'bg-danger' : 'bg-primary'; ?> fs-6 px-3 py-2">
+                Role: <?= ucfirst(htmlspecialchars($userRole)) ?>
+            </span>
+            <?php if ($userRole === 'admin'): ?>
+                <a href="admin/users.php" class="btn btn-dark btn-sm">
+                    Manage Users;
+                </a>
+            <?php endif; ?>
+        </div>
     </div>
-    <div class="d-flex align-items-center gap-2 flex-wrap flex-shrink-0">
-        <span class="badge <?= ($userRole === 'admin') ? 'bg-danger' : 'bg-primary'; ?> fs-6 px-3 py-2">
-            Role: <?= ucfirst(htmlspecialchars($userRole)) ?>
-        </span>
-        <?php if ($userRole === 'admin'): ?>
-            <a href="admin/users.php" class="btn btn-dark btn-sm">
-                Manage Users &rarr;
-            </a>
-        <?php endif; ?>
-    </div>
-</div>
 
     <div class="row g-4 mb-4">
 

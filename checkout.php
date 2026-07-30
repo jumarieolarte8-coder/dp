@@ -1,18 +1,88 @@
 <?php
 session_start();
-require_once 'includes/db.php'; // Defines $conn
+require_once __DIR__ . '/includes/db.php';
 
-// 1. Ensure User is Logged In
-// Note: Replace 'user_id' with whatever session variable name you use for login (e.g. $_SESSION['id'])
 if (!isset($_SESSION['user_id'])) {
     header("Location: login.php");
     exit;
 }
 
-$user_id = $_SESSION['user_id'];
+$user_id = (int)$_SESSION['user_id'];
 
-// 2. Redirect if cart is empty
-if (empty($_SESSION['cart']) || !is_array($_SESSION['cart'])) {
+$cart_items = [];
+$subtotal = 0.00;
+
+$sql_db_cart = "SELECT c.quantity, p.id, p.product_name AS name, p.price, p.image, p.stock 
+                FROM cart c 
+                JOIN products p ON c.product_id = p.id 
+                WHERE c.user_id = ?";
+$stmt_cart = mysqli_prepare($conn, $sql_db_cart);
+
+if ($stmt_cart) {
+    mysqli_stmt_bind_param($stmt_cart, "i", $user_id);
+    mysqli_stmt_execute($stmt_cart);
+    $res_cart = mysqli_stmt_get_result($stmt_cart);
+
+    while ($row = mysqli_fetch_assoc($res_cart)) {
+        $qty = (int)$row['quantity'];
+        $price = (float)$row['price'];
+        $item_total = $qty * $price;
+        $subtotal += $item_total;
+
+        $cart_items[] = [
+            'id'         => $row['id'],
+            'name'       => $row['name'],
+            'price'      => $price,
+            'image'      => $row['image'],
+            'qty'        => $qty,
+            'stock'      => (int)$row['stock'],
+            'item_total' => $item_total
+        ];
+    }
+    mysqli_stmt_close($stmt_cart);
+}
+
+if (empty($cart_items) && !empty($_SESSION['cart']) && is_array($_SESSION['cart'])) {
+    $product_ids = array_keys($_SESSION['cart']);
+
+    if (!empty($product_ids)) {
+        $placeholders = implode(',', array_fill(0, count($product_ids), '?'));
+        $types = str_repeat('i', count($product_ids));
+
+        $sql_sess = "SELECT id, product_name AS name, price, image, stock FROM products WHERE id IN ($placeholders)";
+        $stmt_sess = mysqli_prepare($conn, $sql_sess);
+
+        if ($stmt_sess) {
+            mysqli_stmt_bind_param($stmt_sess, $types, ...$product_ids);
+            mysqli_stmt_execute($stmt_sess);
+            $res_sess = mysqli_stmt_get_result($stmt_sess);
+
+            while ($prod = mysqli_fetch_assoc($res_sess)) {
+                $id = $prod['id'];
+                $qty = (int)($_SESSION['cart'][$id] ?? 0);
+
+                if ($qty > 0) {
+                    $price = (float)$prod['price'];
+                    $item_total = $qty * $price;
+                    $subtotal += $item_total;
+
+                    $cart_items[] = [
+                        'id'         => $prod['id'],
+                        'name'       => $prod['name'],
+                        'price'      => $price,
+                        'image'      => $prod['image'],
+                        'qty'        => $qty,
+                        'stock'      => (int)$prod['stock'],
+                        'item_total' => $item_total
+                    ];
+                }
+            }
+            mysqli_stmt_close($stmt_sess);
+        }
+    }
+}
+
+if (empty($cart_items)) {
     header("Location: shop.php");
     exit;
 }
@@ -21,12 +91,17 @@ $errors = [];
 $order_completed = false;
 $new_balance = 0.00;
 
-// 3. Fetch User's Current Cash Balance from DB safely
-$sql_user = "SELECT email, cash_balance FROM users WHERE id = ?";
+foreach ($cart_items as $item) {
+    if ($item['qty'] > $item['stock']) {
+        $errors[] = "Item '{$item['name']}' has only {$item['stock']} left in stock. Please reduce your cart quantity.";
+    }
+}
+
+$sql_user = "SELECT first_name, email, cash_balance FROM users WHERE id = ?";
 $stmt_user = mysqli_prepare($conn, $sql_user);
 
 if (!$stmt_user) {
-    die("Database Error: " . mysqli_error($conn) . "<br><br><em>Tip: Make sure you added the 'cash_balance' column to your 'users' table using SQL: <code>ALTER TABLE users ADD COLUMN cash_balance DECIMAL(10,2) DEFAULT 0.00;</code></em>");
+    die("Database Error: " . mysqli_error($conn));
 }
 
 mysqli_stmt_bind_param($stmt_user, "i", $user_id);
@@ -41,74 +116,54 @@ if (!$user) {
 
 $user_cash = (float)($user['cash_balance'] ?? 0.00);
 
-// 4. Fetch Cart Items & Calculate Subtotal
-$cart_items = [];
-$subtotal = 0.00;
-
-$product_ids = array_values(array_keys($_SESSION['cart']));
-if (!empty($product_ids)) {
-    $placeholders = implode(',', array_fill(0, count($product_ids), '?'));
-    $types = str_repeat('i', count($product_ids));
-
-    $sql = "SELECT id, product_name AS name, price, image FROM products WHERE id IN ($placeholders)";
-    $stmt = mysqli_prepare($conn, $sql);
-
-    if ($stmt) {
-        mysqli_stmt_bind_param($stmt, $types, ...$product_ids);
-        mysqli_stmt_execute($stmt);
-        $result = mysqli_stmt_get_result($stmt);
-
-        while ($prod = mysqli_fetch_assoc($result)) {
-            $id = $prod['id'];
-            $qty = $_SESSION['cart'][$id] ?? 0;
-
-            if ($qty > 0) {
-                $item_total = $prod['price'] * $qty;
-                $subtotal += $item_total;
-
-                $cart_items[] = [
-                    'id'         => $prod['id'],
-                    'name'       => $prod['name'],
-                    'price'      => $prod['price'],
-                    'image'      => $prod['image'],
-                    'qty'        => $qty,
-                    'item_total' => $item_total
-                ];
-            }
-        }
-        mysqli_stmt_close($stmt);
-    }
-}
-
-// 5. Handle Payment Processing
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && empty($errors)) {
     if ($user_cash < $subtotal) {
         $errors[] = "Insufficient cash balance! You need ₱" . number_format($subtotal - $user_cash, 2) . " more.";
     } else {
-        // Deduct money from user cash balance safely using transaction
         mysqli_begin_transaction($conn);
 
         try {
             $stmt_deduct = mysqli_prepare($conn, "UPDATE users SET cash_balance = cash_balance - ? WHERE id = ? AND cash_balance >= ?");
             if (!$stmt_deduct) {
-                throw new Exception("Prepare statement failed: " . mysqli_error($conn));
+                throw new Exception("Deduction setup failed: " . mysqli_error($conn));
             }
 
             mysqli_stmt_bind_param($stmt_deduct, "did", $subtotal, $user_id, $subtotal);
             mysqli_stmt_execute($stmt_deduct);
 
             if (mysqli_stmt_affected_rows($stmt_deduct) === 0) {
-                throw new Exception("Transaction failed. Insufficient funds or invalid user.");
+                throw new Exception("Payment failed. Insufficient funds or invalid user state.");
             }
             mysqli_stmt_close($stmt_deduct);
 
+            $stmt_stock = mysqli_prepare($conn, "UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ?");
+            if (!$stmt_stock) {
+                throw new Exception("Stock setup failed: " . mysqli_error($conn));
+            }
+
+            foreach ($cart_items as $item) {
+                mysqli_stmt_bind_param($stmt_stock, "iii", $item['qty'], $item['id'], $item['qty']);
+                mysqli_stmt_execute($stmt_stock);
+
+                if (mysqli_stmt_affected_rows($stmt_stock) === 0) {
+                    throw new Exception("Stock update failed for '{$item['name']}'. Item sold out or insufficient quantity.");
+                }
+            }
+            mysqli_stmt_close($stmt_stock);
+
+            $stmt_clear_db = mysqli_prepare($conn, "DELETE FROM cart WHERE user_id = ?");
+            if ($stmt_clear_db) {
+                mysqli_stmt_bind_param($stmt_clear_db, "i", $user_id);
+                mysqli_stmt_execute($stmt_clear_db);
+                mysqli_stmt_close($stmt_clear_db);
+            }
+
             mysqli_commit($conn);
 
-            // Calculate new remaining balance
             $new_balance = $user_cash - $subtotal;
             $order_completed = true;
 
-            // Clear cart session
+        
             $_SESSION['cart'] = [];
 
         } catch (Exception $e) {
@@ -123,20 +178,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Checkout and Pay with Account Cash</title>
+    <title>Checkout - Account Cash</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body class="bg-light d-flex flex-column min-vh-100">
 
-    <?php if (file_exists('includes/header.php')): ?>
-        <?php include 'includes/header.php'; ?>
+    <?php if (file_exists(__DIR__ . '/includes/header.php')): ?>
+        <?php require_once __DIR__ . '/includes/header.php'; ?>
     <?php else: ?>
         <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
             <div class="container">
                 <a class="navbar-brand fw-bold" href="shop.php">My Store</a>
                 <span class="navbar-text text-white ms-auto">
-                    Welcome, <?= htmlspecialchars($user['first_name']) ?>
+                    Welcome, <?= htmlspecialchars($user['first_name'] ?? 'User') ?>
                 </span>
             </div>
         </nav>
@@ -145,7 +200,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <main class="container my-5 flex-grow-1">
 
         <div class="mb-3">
-            <a href="cart.php" class="btn btn-outline-secondary btn-sm">&larr; Return to Cart</a>
+            <a href="cart.php" class="btn btn-outline-secondary btn-sm">Return to Shop</a>
         </div>
 
         <h1 class="h3 mb-4 fw-bold text-dark">Account Cash Checkout</h1>
@@ -160,7 +215,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php endif; ?>
 
         <?php if ($order_completed): ?>
-            <div class="card shadow-sm border-0 max-w-md mx-auto" style="max-width: 500px;">
+            <div class="card shadow-sm border-0 mx-auto" style="max-width: 500px;">
                 <div class="card-body p-4 text-center">
                     <div class="mb-3 text-success">
                         <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" fill="currentColor" class="bi bi-check-circle-fill" viewBox="0 0 16 16">
@@ -223,7 +278,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                                 <button type="submit" 
                                         class="btn btn-primary w-100 py-2 fs-5" 
-                                        <?= ($user_cash < $subtotal) ? 'disabled' : '' ?>>
+                                        <?= ($user_cash < $subtotal || !empty($errors)) ? 'disabled' : '' ?>>
                                     <?= ($user_cash >= $subtotal) ? 'Pay Now with Cash' : 'Insufficient Cash Balance' ?>
                                 </button>
                             </form>
@@ -239,7 +294,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                                 <?php foreach ($cart_items as $item): ?>
                                     <li class="list-group-item d-flex justify-content-between align-items-center px-0">
                                         <div class="d-flex align-items-center gap-2">
-                                            <img src="images/<?= htmlspecialchars($item['image']) ?>" alt="" class="rounded border" style="width: 40px; height: 40px; object-fit: cover;">
+                                            <?php if (!empty($item['image']) && file_exists(__DIR__ . '/images/' . $item['image'])): ?>
+                                                <img src="images/<?= htmlspecialchars($item['image']) ?>" alt="" class="rounded border" style="width: 40px; height: 40px; object-fit: cover;">
+                                            <?php else: ?>
+                                                <div class="bg-secondary text-white rounded border d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; font-size: 10px;">
+                                                    Item
+                                                </div>
+                                            <?php endif; ?>
                                             <div>
                                                 <h6 class="my-0"><?= htmlspecialchars($item['name']) ?></h6>
                                                 <small class="text-muted">Qty: <?= $item['qty'] ?></small>
@@ -261,8 +322,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php endif; ?>
     </main>
 
-    <?php if (file_exists('includes/footer.php')): ?>
-        <?php include 'includes/footer.php'; ?>
+    <?php if (file_exists(__DIR__ . '/includes/footer.php')): ?>
+        <?php require_once __DIR__ . '/includes/footer.php'; ?>
     <?php else: ?>
         <footer class="bg-dark text-white text-center py-3 mt-auto">
             <div class="container">

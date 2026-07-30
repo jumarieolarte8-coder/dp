@@ -23,7 +23,6 @@ require_once __DIR__ . '/../includes/header.php';
 
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2>Manage Users</h2>
-
         <a href="add_user.php" class="btn btn-success">
             Add User
         </a>

@@ -54,7 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = "Category is required.";
     }
 
-    $imageName = $product['image']; // Default to current image
+    $imageName = $product['image'];
 
     if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
         $fileTmpPath   = $_FILES['image']['tmp_name'];
@@ -74,7 +74,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $destPath = $uploadDir . $newImageName;
 
             if (move_uploaded_file($fileTmpPath, $destPath)) {
-                // Delete previous image file if it exists
                 if (!empty($product['image'])) {
                     $oldImagePath = $uploadDir . $product['image'];
                     if (file_exists($oldImagePath)) {

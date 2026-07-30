@@ -37,7 +37,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = "Please provide a valid cash balance.";
     }
 
-    // Basic Validation
     if (empty($firstName)) {
         $errors[] = "First name is required.";
     }
